@@ -1,5 +1,8 @@
 # Ignore these files
 
+# Ignore the outputs
+app/backend/data/
+
 # Python environments and caches
 .venv/
 venv/
