@@ -4,10 +4,24 @@ import logging
 import os
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 import config
+
+# Resolve yt-dlp: prefer the one next to the running Python interpreter (venv),
+# then fall back to whatever is on PATH.
+def _find_ytdlp() -> str:
+    venv_candidate = Path(sys.executable).parent / ("yt-dlp.exe" if os.name == "nt" else "yt-dlp")
+    if venv_candidate.exists():
+        return str(venv_candidate)
+    on_path = shutil.which("yt-dlp")
+    if on_path:
+        return on_path
+    raise FileNotFoundError("yt-dlp not found. Install it with: pip install yt-dlp")
+
+_YTDLP_BIN = _find_ytdlp()
 
 logger = logging.getLogger("viral_clipper.download")
 
@@ -90,7 +104,7 @@ def _ytdlp(for_download: bool = True) -> List[str]:
     """yt-dlp base command. YouTube throttles downloads unless yt-dlp can run its JavaScript
     challenge, so point it at Node.js (already installed for the web app) when downloading.
     Just reading video info is ~0.5 s faster without it."""
-    cmd = ["yt-dlp", "--no-warnings"]
+    cmd = [_YTDLP_BIN, "--no-warnings"]
     if for_download and shutil.which("node"):
         cmd += ["--js-runtimes", "node"]
     return cmd

@@ -100,7 +100,12 @@ def _encode_args() -> List[str]:
 
 
 # Face detection: YuNet (neural, accurate on small webcam insets) with Haar cascade fallback
-_face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+# CascadeClassifier was removed in OpenCV 5.x; guard gracefully so the backend still starts.
+try:
+    _face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+except AttributeError:
+    _face_cascade = None
+    logger.warning("cv2.CascadeClassifier not available (OpenCV 5+). Haar cascade fallback disabled; YuNet will be used instead.")
 _YUNET_PATH = Path(__file__).resolve().parent.parent / "models" / "face_detection_yunet_2023mar.onnx"
 
 
@@ -117,6 +122,8 @@ def _find_faces(frame: np.ndarray) -> List[Tuple[float, float, float, float, flo
         except Exception as e:
             logger.debug(f"YuNet failed ({e}); using Haar cascade")
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    if _face_cascade is None:
+        return []
     found = _face_cascade.detectMultiScale(gray, scaleFactor=1.15, minNeighbors=5,
                                            minSize=(max(36, fh_ // 28),) * 2)
     return [(float(x), float(y), float(w), float(h), 0.6) for (x, y, w, h) in found]

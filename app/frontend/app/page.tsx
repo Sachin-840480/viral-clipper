@@ -83,6 +83,7 @@ export default function HomePage() {
 
   // source + probe
   const [sourceInput, setSourceInput] = useState("");
+  const sourceInputRef = useRef<string>("");
   const [probe, setProbe] = useState<ProbeResult | null>(null);
   const [probing, setProbing] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
@@ -114,7 +115,7 @@ export default function HomePage() {
   const suggestedMax = Math.max(2, Math.floor(selectedLen / (minDuration + 8)));
 
   const analyze = async (src?: unknown) => {
-    const candidate = typeof src === "string" ? src : (typeof sourceInput === "string" ? sourceInput : "");
+    const candidate = typeof src === "string" ? src : sourceInputRef.current;
     const value = candidate.trim().replace(/^"|"$/g, "");
     if (!value) return setError("Paste a video link or a local file path first.");
     setError(null);
@@ -222,11 +223,15 @@ export default function HomePage() {
               value={sourceInput}
               onChange={(e) => {
                 setSourceInput(e.target.value);
+                sourceInputRef.current = e.target.value;
                 setProbe(null);
               }}
               onPaste={(e) => {
                 const text = e.clipboardData.getData("text");
-                if (text) setTimeout(() => analyze(text), 0);
+                if (text) {
+                  sourceInputRef.current = text;
+                  setTimeout(() => analyze(text), 0);
+                }
               }}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), analyze())}
               className="flex-1 min-w-0 bg-zinc-950/80 border border-zinc-800 rounded-xl px-4 py-3 text-sm placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500"
