@@ -4,6 +4,15 @@ import fs from "fs";
 import path from "path";
 import { sendJobToBackend, startBackend } from "@/lib/backend";
 
+/** Resolve venv Python so the fallback spawn doesn't use a bare "python" that lacks deps. */
+function venvPython(): string {
+  const appDir = path.resolve(process.cwd(), "..");
+  const isWin = process.platform === "win32";
+  const venvPy = path.join(appDir, ".venv", isWin ? "Scripts" : "bin", isWin ? "python.exe" : "python");
+  if (fs.existsSync(venvPy)) return venvPy;
+  return "python";
+}
+
 declare global {
   var _jobStore: Map<string, any> | undefined;
 }
@@ -107,8 +116,8 @@ export async function POST(req: NextRequest) {
       }
       const logFd = fs.openSync(path.join(jobLogDir, "process.log"), "a");
 
-      console.log(`[Job ${jobId}] Spawning local Python process: python ${args.join(" ")}`);
-      const child = spawn("python", args, {
+      console.log(`[Job ${jobId}] Spawning local Python process: ${venvPython()} ${args.join(" ")}`);
+      const child = spawn(venvPython(), args, {
         cwd: backendDir,
         detached: true,
         stdio: ["ignore", logFd, logFd],

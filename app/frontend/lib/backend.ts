@@ -7,6 +7,15 @@ import path from "path";
 export const BACKEND_URL = "http://127.0.0.1:8765";
 export const backendDir = path.resolve(process.cwd(), "..", "backend");
 
+/** Resolve the venv Python executable so we don't rely on bare "python" being on PATH. */
+function venvPython(): string {
+  const appDir = path.resolve(process.cwd(), "..");
+  const isWin = process.platform === "win32";
+  const venvPy = path.join(appDir, ".venv", isWin ? "Scripts" : "bin", isWin ? "python.exe" : "python");
+  if (fs.existsSync(venvPy)) return venvPy;
+  return "python"; // fallback
+}
+
 declare global {
   var _backendStartedAt: number | undefined;
 }
@@ -28,7 +37,7 @@ export function startBackend(): void {
   const logDir = path.join(backendDir, "data");
   fs.mkdirSync(logDir, { recursive: true });
   const logFd = fs.openSync(path.join(logDir, "server.log"), "a");
-  const child = spawn("python", [path.join(backendDir, "server.py")], {
+  const child = spawn(venvPython(), [path.join(backendDir, "server.py")], {
     cwd: backendDir,
     detached: true,
     stdio: ["ignore", logFd, logFd],

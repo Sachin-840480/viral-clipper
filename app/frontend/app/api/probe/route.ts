@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { execFile } from "child_process";
+import fs from "fs";
 import path from "path";
 import { BACKEND_URL, backendUp, startBackend } from "@/lib/backend";
 
 export const runtime = "nodejs";
+
+/** Resolve venv Python so the fallback probe doesn't use a bare "python" that lacks deps. */
+function venvPython(): string {
+  const appDir = path.resolve(process.cwd(), "..");
+  const isWin = process.platform === "win32";
+  const venvPy = path.join(appDir, ".venv", isWin ? "Scripts" : "bin", isWin ? "python.exe" : "python");
+  if (fs.existsSync(venvPy)) return venvPy;
+  return "python";
+}
 
 // Reads a video's title, length and live status before a job starts (runs backend/probe.py).
 export async function GET(req: NextRequest) {
@@ -32,7 +42,7 @@ export async function GET(req: NextRequest) {
 
   return new Promise<NextResponse>((resolve) => {
     execFile(
-      "python",
+      venvPython(),
       [script, source],
       { cwd: backendDir, timeout: 120_000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, PYTHONIOENCODING: "utf-8" } },
       (err, stdout) => {
