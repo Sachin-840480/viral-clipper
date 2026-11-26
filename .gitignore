@@ -1,0 +1,32 @@
+# Ignore these files
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+
+# Backend runtime data
+app/backend/data/uploads/
+app/backend/output/
+app/backend/*.log
+*.log
+
+# Frontend dependencies and build output
+node_modules/
+.next/
+out/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local archives
+*.zip
