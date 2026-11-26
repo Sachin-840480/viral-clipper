@@ -93,6 +93,13 @@ export default function HomePage() {
   const [rangeEnd, setRangeEnd] = useState(0);
   const [liveMinutes, setLiveMinutes] = useState(10);
 
+  // Refs so setStart/setEnd always see fresh values without stale closures
+  const rangeStartRef = useRef(0);
+  const rangeEndRef = useRef(0);
+  const durationRef = useRef(0);
+  rangeStartRef.current = rangeStart;
+  rangeEndRef.current = rangeEnd;
+
   // clip settings
   const [clipCount, setClipCount] = useState(6);
   const [lengthPreset, setLengthPreset] = useState("shorts");
@@ -109,6 +116,7 @@ export default function HomePage() {
   const [error, setError] = useState<string | null>(null);
 
   const duration = probe?.duration ?? 0;
+  durationRef.current = duration;
   const isLive = !!probe?.is_live;
   const selectedLen = isLive ? liveMinutes * 60 : Math.max(0, rangeEnd - rangeStart);
   const isFullRange = !isLive && rangeStart <= 0.5 && rangeEnd >= duration - 0.5;
@@ -158,8 +166,14 @@ export default function HomePage() {
     }
   };
 
-  const setStart = (v: number) => setRangeStart(Math.max(0, Math.min(v, rangeEnd - 5)));
-  const setEnd = (v: number) => setRangeEnd(Math.min(duration, Math.max(v, rangeStart + 5)));
+  const setStart = (v: number) => {
+    const next = Math.max(0, Math.min(v, rangeEndRef.current - 5));
+    if (next !== rangeStartRef.current) setRangeStart(next);
+  };
+  const setEnd = (v: number) => {
+    const next = Math.min(durationRef.current, Math.max(v, rangeStartRef.current + 5));
+    if (next !== rangeEndRef.current) setRangeEnd(next);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
