@@ -2,8 +2,8 @@
 
 # Ignore the outputs
 app/backend/data/
-app/guide/
-app/pics/
+guide/
+pics/
 
 # Python environments and caches
 .venv/
