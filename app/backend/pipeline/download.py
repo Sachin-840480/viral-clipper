@@ -51,6 +51,29 @@ def _get_video_duration(path: Path) -> float:
         logger.warning(f"Failed to probe duration for {path}: {e}")
         return 0.0
 
+def video_dims(path: Path) -> "tuple[int, int]":
+    """(width, height) as the video is DISPLAYED (phone clips with a rotate tag are swapped)."""
+    cmd = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+           "stream=width,height:stream_tags=rotate:stream_side_data=rotation", "-of", "json", str(path)]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+        st = (json.loads(res.stdout).get("streams") or [{}])[0]
+        w, h = int(st.get("width") or 0), int(st.get("height") or 0)
+        rot = 0
+        try:
+            rot = int(float((st.get("tags") or {}).get("rotate", 0)))
+        except Exception:
+            pass
+        for sd in st.get("side_data_list") or []:
+            if "rotation" in sd:
+                rot = int(float(sd["rotation"]))
+        if abs(rot) % 180 == 90:
+            w, h = h, w
+        return w, h
+    except Exception as e:
+        logger.warning(f"Failed to probe dimensions for {path}: {e}")
+        return 0, 0
+
 def _extract_heatmap_data(info_json_path: Path) -> Optional[List[Dict[str, float]]]:
     """Parse YouTube 'Most Replayed' heatmap data if present."""
     if not info_json_path.exists():
@@ -128,7 +151,7 @@ PROCESSING_MSG = ("This live stream ended recently and YouTube is still processi
 
 def _yt_info(url: str) -> Dict[str, Any]:
     # Ask only for the fields we use: the full info of a long stream can be hundreds of MB.
-    fields = "id,title,duration,is_live,live_status,was_live,thumbnail,channel,uploader,heatmap"
+    fields = "id,title,duration,is_live,live_status,was_live,thumbnail,channel,uploader,heatmap,width,height"
     cmd = _ytdlp(for_download=False) + ["--no-playlist", "--skip-download", "-O", f"%(.{{{fields}}})j", url]
     res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     if res.returncode != 0:
@@ -143,8 +166,9 @@ def probe_source(source: str) -> Dict[str, Any]:
         p = Path(source)
         if not p.exists():
             raise FileNotFoundError(f"File not found: {source}")
+        w, h = video_dims(p)
         return {"source": str(p), "type": "file", "title": p.stem, "duration": _get_video_duration(p),
-                "is_live": False, "thumbnail": None}
+                "is_live": False, "thumbnail": None, "width": w or None, "height": h or None}
     info = _yt_info(source)
     is_live = bool(info.get("is_live")) or info.get("live_status") == "is_live"
     return {
@@ -158,6 +182,8 @@ def probe_source(source: str) -> Dict[str, Any]:
         "thumbnail": info.get("thumbnail"),
         "channel": info.get("channel") or info.get("uploader"),
         "has_heatmap": bool(info.get("heatmap")),
+        "width": info.get("width"),
+        "height": info.get("height"),
     }
 
 

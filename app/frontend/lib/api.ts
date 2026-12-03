@@ -24,6 +24,8 @@ export interface ProbeResult {
   has_heatmap?: boolean;
   live_status?: string | null;
   processing?: boolean; // just-ended stream YouTube hasn't processed yet
+  width?: number | null;
+  height?: number | null;
   error?: string;
 }
 
@@ -58,7 +60,7 @@ export interface ClipResult {
   filename: string;
   path: string;
   url: string;
-  score: number;
+  score: number | null; // null for Quick Edit files (no AI score)
   layout?: string;
   title: string;
   hook_line: string;
@@ -67,6 +69,10 @@ export interface ClipResult {
   duration: number;
   viral_factors: string[];
   reason: string;
+  // Quick Edit extras
+  kind?: "quick";
+  orientation?: "vertical" | "horizontal";
+  note?: string;
 }
 
 export interface JobStatus {
@@ -76,6 +82,7 @@ export interface JobStatus {
   clips?: ClipResult[];
   error?: string;
   created_at?: string;
+  kind?: "quick";
 }
 
 export async function submitJob(data: SubmitJobRequest): Promise<{ jobId: string }> {
@@ -87,6 +94,39 @@ export async function submitJob(data: SubmitJobRequest): Promise<{ jobId: string
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || "Failed to submit video for clipping");
+  }
+  return res.json();
+}
+
+export interface QuickSection {
+  start: number;
+  end: number;
+  title?: string;
+}
+
+export interface SubmitQuickRequest {
+  mode: "download" | "own";
+  source: string;
+  sections: QuickSection[];
+  reframe: boolean;
+  captions: boolean;
+  title?: string;
+  preset?: string;
+  font?: string;
+  language?: string;
+  hindi_quality?: "fast" | "best";
+  caption_pos?: "middle" | "seam";
+}
+
+export async function submitQuick(data: SubmitQuickRequest): Promise<{ jobId: string }> {
+  const res = await fetch("/api/quick", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to start the job");
   }
   return res.json();
 }

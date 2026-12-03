@@ -77,7 +77,7 @@ class JobRequest(BaseModel):
 # In-memory status store for local execution
 _job_statuses: Dict[str, Dict[str, Any]] = {}
 
-def update_status(job_id: str, stage: str, progress: int, status: str = "processing", clips: Optional[List] = None, error: Optional[str] = None):
+def update_status(job_id: str, stage: str, progress: int, status: str = "processing", clips: Optional[List] = None, error: Optional[str] = None, kind: Optional[str] = None):
     data = {
         "status": status,
         "stage": stage,
@@ -85,6 +85,8 @@ def update_status(job_id: str, stage: str, progress: int, status: str = "process
         "clips": clips or [],
         "error": error
     }
+    if kind:
+        data["kind"] = kind  # "quick" jobs get their own wording on the results page
     _job_statuses[job_id] = data
     try:
         import json

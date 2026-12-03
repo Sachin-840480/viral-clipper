@@ -30,6 +30,7 @@ for _s in (sys.stdout, sys.stderr):
 import config  # noqa: E402
 from app import run_pipeline, update_status  # noqa: E402
 from pipeline.download import probe_source  # noqa: E402
+from quick_job import run_quick  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8765
 logger = logging.getLogger("viral_clipper.server")
@@ -37,6 +38,7 @@ logger = logging.getLogger("viral_clipper.server")
 _jobs: "queue.Queue[dict]" = queue.Queue()
 _state = {"model_ready": False, "running": None}
 _PIPELINE_ARGS = set(inspect.signature(run_pipeline).parameters)
+_QUICK_ARGS = set(inspect.signature(run_quick).parameters)
 
 
 def _warm_up() -> None:
@@ -65,11 +67,16 @@ def _worker() -> None:
         handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
         logging.getLogger().addHandler(handler)
         try:
-            kwargs = {k: v for k, v in job.items() if k in _PIPELINE_ARGS}
-            asyncio.run(run_pipeline(**kwargs))
-        except Exception as e:  # run_pipeline normally reports its own failures
+            if job.get("kind") == "quick":  # section download / captions on your own video
+                kwargs = {k: v for k, v in job.items() if k in _QUICK_ARGS}
+                asyncio.run(run_quick(**kwargs))
+            else:
+                kwargs = {k: v for k, v in job.items() if k in _PIPELINE_ARGS}
+                asyncio.run(run_pipeline(**kwargs))
+        except Exception as e:  # run_pipeline / run_quick normally report their own failures
             logger.exception(f"Job {job_id} crashed: {e}")
-            update_status(job_id, "Failed", 0, status="failed", error=str(e))
+            update_status(job_id, "Failed", 0, status="failed", error=str(e),
+                          kind="quick" if job.get("kind") == "quick" else None)
         finally:
             logging.getLogger().removeHandler(handler)
             handler.close()
@@ -116,7 +123,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {"error": "job_id and source are required"})
         if not str(job["job_id"]).replace("_", "").isalnum():
             return self._send(400, {"error": "Invalid job_id"})
-        update_status(job["job_id"], "Queued", 2, status="processing")
+        update_status(job["job_id"], "Queued", 2, status="processing",
+                      kind="quick" if job.get("kind") == "quick" else None)
         _jobs.put(job)
         self._send(200, {"queued": True, "position": _jobs.qsize()})
 

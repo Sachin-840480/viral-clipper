@@ -84,6 +84,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <span>Viral<span className="text-indigo-400">Clipper</span></span>
                 </a>
                 <div className="flex items-center gap-2">
+                  <a
+                    href="/quick"
+                    className="text-xs font-semibold text-zinc-300 hover:text-white border border-indigo-500/30 hover:border-indigo-500/60 bg-indigo-500/10 px-3 py-1.5 rounded-full transition-colors"
+                  >
+                    ✂ Quick Edit
+                  </a>
                   <SocialLinks />
                   <div className="hidden sm:block text-xs text-zinc-400 font-medium border border-zinc-800 px-3 py-1.5 rounded-full bg-zinc-900/50">
                     9:16 Shorts & Reels AI

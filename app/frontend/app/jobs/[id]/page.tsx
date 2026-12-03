@@ -74,6 +74,7 @@ export default function JobStatusPage() {
 
   const isCompleted = job?.status === "completed";
   const clips = job?.clips || [];
+  const isQuick = job?.kind === "quick" || clips.some((c) => c.kind === "quick");
 
   return (
     <div className="space-y-8">
@@ -110,7 +111,11 @@ export default function JobStatusPage() {
           </button>
           {isCompleted && clips.length > 0 && (
             <div className="text-xs text-zinc-400 font-medium hidden sm:block">
-              Generated <span className="text-zinc-100 font-bold">{clips.length}</span> viral clips
+              {isQuick ? (
+                <><span className="text-zinc-100 font-bold">{clips.length}</span> {clips.length === 1 ? "file" : "files"} ready</>
+              ) : (
+                <>Generated <span className="text-zinc-100 font-bold">{clips.length}</span> viral clips</>
+              )}
             </div>
           )}
         </div>
@@ -137,7 +142,7 @@ export default function JobStatusPage() {
           </div>
 
           {/* Stepper info */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
+          {!isQuick && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
             {[
               { label: "Download", step: 10 },
               { label: "Transcribe", step: 30 },
@@ -155,10 +160,12 @@ export default function JobStatusPage() {
                 {s.label}
               </div>
             ))}
-          </div>
+          </div>}
 
           <p className="text-xs text-zinc-500 text-center">
-            Extracting audio, computing replay heatmaps, tracking faces, and generating animated subtitles. You can leave this tab open.
+            {isQuick
+              ? "Working on your video. You can leave this tab open."
+              : "Extracting audio, computing replay heatmaps, tracking faces, and generating animated subtitles. You can leave this tab open."}
           </p>
         </div>
       )}
@@ -170,27 +177,31 @@ export default function JobStatusPage() {
             {clips.map((clip, idx) => (
               <div key={clip.id} className="glass-card overflow-hidden flex flex-col justify-between group">
                 {/* 9:16 Aspect Video Container */}
-                <div className="relative aspect-[9/16] bg-zinc-950 flex items-center justify-center border-b border-zinc-800/80">
+                <div className={`relative ${clip.orientation === "horizontal" ? "aspect-video" : "aspect-[9/16]"} bg-zinc-950 flex items-center justify-center border-b border-zinc-800/80`}>
                   <video
                     src={clip.url || clip.path}
                     controls
-                    className="w-full h-full object-cover"
+                    className={`w-full h-full ${clip.orientation === "horizontal" ? "object-contain" : "object-cover"}`}
                     playsInline
                     preload="metadata"
                   />
                   {/* Virality Score Badge */}
-                  <div
-                    className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold border backdrop-blur-md shadow-md ${getScoreColor(
-                      clip.score
-                    )}`}
-                  >
-                    ★ {clip.score} Viral Score
-                  </div>
+                  {typeof clip.score === "number" && (
+                    <div
+                      className={`absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold border backdrop-blur-md shadow-md ${getScoreColor(
+                        clip.score
+                      )}`}
+                    >
+                      ★ {clip.score} Viral Score
+                    </div>
+                  )}
 
                   {/* Duration & Layout Badges */}
                   <div className="absolute top-3 right-3 flex items-center gap-1.5">
                     <span className="px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm text-[10px] font-medium text-zinc-300 border border-white/10">
-                      {clip.layout === "split_cam"
+                      {clip.layout === "raw"
+                        ? "📼 Original"
+                        : clip.layout === "split_cam"
                         ? "🎮 Split-Cam"
                         : clip.layout === "single_speaker"
                         ? "🎙️ Solo Speaker"
@@ -208,9 +219,12 @@ export default function JobStatusPage() {
                     <h3 className="font-bold text-sm text-zinc-100 line-clamp-1 group-hover:text-indigo-400 transition">
                       {clip.title}
                     </h3>
-                    <p className="text-xs italic text-zinc-400 line-clamp-2">
-                      &ldquo;{clip.hook_line}&rdquo;
-                    </p>
+                    {clip.hook_line && (
+                      <p className="text-xs italic text-zinc-400 line-clamp-2">
+                        &ldquo;{clip.hook_line}&rdquo;
+                      </p>
+                    )}
+                    {clip.note && <p className="text-[11px] text-amber-400/90">{clip.note}</p>}
                   </div>
 
                   {/* Tags */}
