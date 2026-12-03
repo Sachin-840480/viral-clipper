@@ -1,0 +1,39 @@
+QUICK EDIT UPDATE  (no new pip / npm packages needed)
+
+HOW TO APPLY
+  Extract this zip INTO your app folder (the one that contains "backend" and "frontend"),
+  and say yes to overwrite. Then close and restart start_windows.bat.
+  (Stop any running backend window first, so the new Python code loads.)
+  Your .env, data/ and output/ are untouched.
+
+NEW PAGE:  http://localhost:3000/quick   (also the "Quick Edit" button in the top bar)
+  Mode 1  Download section(s): link or file path + any number of From/To sections.
+          Ticks: Reframe 9:16, Animated captions (+ optional title per section).
+          Both ticks off = raw section, no re-encode, nothing else.
+  Mode 2  My own video: upload / path of a video you already edited. Captions
+          (and/or reframe). Your audio is copied untouched when the video is 9:16.
+  Results open on the normal job page (preview + Download MP4).
+
+RULES THE TOOL APPLIES
+  - Video already 9:16 (+-2%): reframe is skipped (it would wreck your edit);
+    captions are burned straight on. Caption position: Standard, or "Below the seam"
+    to match your split-cam shorts.
+  - Video NOT 9:16 + captions ticked: reframe is switched on automatically
+    (captions are laid out for a 9:16 frame).
+  - Raw cuts use fast stream-copy: they start at the nearest keyframe before your
+    From time, plus 1 s of padding each side (QUICK_PAD_SEC in .env to change).
+  - Videos up to 30 min: downloaded once, all sections cut from it.
+    Longer videos: only each section is downloaded.
+
+FILES
+  new       backend/quick_job.py
+            frontend/app/quick/page.tsx
+            frontend/app/api/quick/route.ts
+            frontend/components/CaptionOptions.tsx   (style/font/language options, shared)
+  changed   backend/server.py            (routes quick jobs)
+            backend/app.py               (status gets a "kind" field)
+            backend/pipeline/download.py (probe returns width/height; video_dims())
+            frontend/app/page.tsx        (uses the shared CaptionOptions; looks the same)
+            frontend/app/layout.tsx      (Quick Edit button)
+            frontend/app/jobs/[id]/page.tsx (no score badge / 16:9 preview for quick files)
+            frontend/lib/api.ts
