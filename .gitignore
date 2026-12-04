@@ -4,6 +4,7 @@
 app/backend/data/
 guide/
 pics/
+app/ffmpeg7/
 
 # Python environments and caches
 .venv/
